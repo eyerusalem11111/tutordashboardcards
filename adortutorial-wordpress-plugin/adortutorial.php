@@ -3,7 +3,7 @@
  * Plugin Name:       Ador Tutorial & Educational Support Portal
  * Plugin URI:        https://adortutorial.com
  * Description:       Official WordPress Plugin for Ador Tutorial & Educational Support Service (አዶር አስጠኚ እና የትምህርት ድጋፍ አገልግሎት). Provides the full 11-language localized platform, single unified sticky header, strict #004AAD & #FFFFFF two-tone Light/Dark contrast, Mozilla Observatory Grade A+ CSP, Parent Portal, Tutor Operational Workspace, and Executive Admin Console with Instant 0ms Optimistic UI & Genuine Document Vault CRUD.
- * Version:           8.8.64119
+ * Version:           8.8.66170
  * Requires at least: 5.0
  * Requires PHP:      7.2
  * Author:            Ador Tutorial Center
@@ -22,7 +22,7 @@ if ( defined( 'ADORTUTORIAL_WP_V88_LOADED' ) ) {
 define( 'ADORTUTORIAL_WP_V88_LOADED', true );
 
 if ( ! defined( 'ADORTUTORIAL_WP_VERSION' ) ) {
-	define( 'ADORTUTORIAL_WP_VERSION', '8.8.64119' );
+	define( 'ADORTUTORIAL_WP_VERSION', '8.8.66170' );
 }
 if ( ! defined( 'ADORTUTORIAL_WP_DIR' ) ) {
 	define( 'ADORTUTORIAL_WP_DIR', plugin_dir_path( __FILE__ ) );

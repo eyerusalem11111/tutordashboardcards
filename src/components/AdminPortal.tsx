@@ -4663,13 +4663,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-[#004AAD] text-[#004AAD] font-semibold text-xs uppercase tracking-wider">
-                    <th className="pb-3 pr-3">{cardTr.thParentStudent || 'Parent & Student'}</th>
-                    <th className="pb-3 px-3">{cardTr.thGradeCurriculum || 'Grade & Curriculum'}</th>
-                    <th className="pb-3 px-3">{cardTr.thLocationLandmark || 'Location & Landmark'}</th>
-                    <th className="pb-3 px-3">{cardTr.uploadedDocsLabel || 'Uploaded Files'}</th>
-                    <th className="pb-3 px-3">{cardTr.thContactTelegram || 'Contact & Telegram'}</th>
-                    <th className="pb-3 px-3">{cardTr.thStatus || 'Status'}</th>
-                    <th className="pb-3 pl-3 text-right">{cardTr.approvalActionsLabel || 'Approval Actions'}</th>
+                    <th className="pb-3 pr-3">Parent & Student</th>
+                    <th className="pb-3 px-3">Contact Information</th>
+                    <th className="pb-3 px-3">Details & Documents</th>
+                    <th className="pb-3 px-3">Status</th>
+                    <th className="pb-3 pl-3 text-right">Approval Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#004AAD]">
@@ -4704,15 +4702,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       `data:image/svg+xml;utf8,${encodeURIComponent(
                         `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520"><rect width="800" height="520" fill="#ffffff" stroke="#004AAD" stroke-width="14"/><text x="400" y="120" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#004AAD" text-anchor="middle">ADOR PARENT &amp; STUDENT INTAKE FILE</text><text x="400" y="210" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#004AAD" text-anchor="middle">Parent: ${p.parentFullName}</text><text x="400" y="265" font-family="Arial, sans-serif" font-size="22" fill="#004AAD" text-anchor="middle">Student: ${p.studentFullName} (${Array.isArray(p.studentGradeLevel) ? p.studentGradeLevel.join(', ') : p.studentGradeLevel || 'KG-12'})</text><text x="400" y="335" font-family="Arial, sans-serif" font-size="16" fill="#004AAD" text-anchor="middle">Subcity: ${p.subcity || 'Addis Ababa'} • Contact: ${p.phoneNumber1 || ''}</text></svg>`
                       )}`;
-                    const rawGrades = Array.isArray(p.studentGradeLevel)
-                      ? p.studentGradeLevel.map((g: string) => getLocalizedGrade(g, language)).join(', ')
-                      : getLocalizedGrade(p.studentGradeLevel || 'KG - Secondary', language);
                     return (
                       <tr key={p.id} className="hover:bg-white transition-colors align-top">
                         <td className="py-3.5 pr-3">
                           <div className="flex items-stretch gap-3.5">
                             {parentAvatarUrl && parentAvatarUrl.trim() !== '' ? (
-                              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border-2 border-[#004AAD] bg-white p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+                              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-2 border-[#004AAD] bg-white p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
                                 <img
                                   src={parentAvatarUrl}
                                   alt={p.parentFullName}
@@ -4725,19 +4720,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                 name={p.parentFullName || 'Parent'}
                                 role="parent"
                                 size="lg"
-                                className="w-24 h-24 sm:w-28 sm:h-28 shrink-0"
+                                className="w-20 h-20 sm:w-24 sm:h-24 shrink-0"
                               />
                             )}
                             <div className="flex flex-col justify-between py-0.5">
                               <div>
                                 <strong className="text-[#004AAD] block text-sm sm:text-base font-black">{getLocalizedPersonName(p.parentFullName, language)}</strong>
-                                <span className="text-xs text-[#004AAD] font-bold block mt-0.5">{cardTr.studentLabel || 'Student'}: {getLocalizedPersonName(p.studentFullName, language)}</span>
+                                <span className="text-xs text-[#004AAD] font-bold block mt-0.5">Student: {getLocalizedPersonName(p.studentFullName, language)}</span>
                               </div>
-                              {p.email && (
-                                <div className="mt-1.5 px-2 py-1 rounded-lg bg-white border border-[#004AAD] text-[11px] font-black text-[#004AAD] break-all">
-                                  ✉ {p.email}
-                                </div>
-                              )}
                               <span className="text-[10px] text-[#004AAD] font-mono font-bold block mt-1">
                                 ID: {formatShortParentId(p.id, idx)}
                               </span>
@@ -4745,58 +4735,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           </div>
                         </td>
                         <td className="py-3.5 px-3">
-                          <span className="font-bold text-[#004AAD] block">
-                            {rawGrades}
-                          </span>
-                          <span className="text-xs text-[#004AAD] block">
-                            {getLocalizedSubject(p.requestedSubjects || 'Core Academic Subjects', language)}
-                          </span>
-                          {p.tutorDaysPerWeek && (
-                            <span className="block text-[11px] font-black text-[#004AAD] mt-1 bg-white p-1.5 rounded-lg border border-[#004AAD]">
-                              🕒 Schedule: {Array.isArray(p.tutorDaysPerWeek) ? p.tutorDaysPerWeek.join(', ') : p.tutorDaysPerWeek} ({Array.isArray(p.tutorPreferredTimeBlock) ? p.tutorPreferredTimeBlock.join(', ') : p.tutorPreferredTimeBlock || 'Flexible'})
+                          <span className="font-bold text-[#004AAD] text-xs block">Tel: {p.phoneNumber1}</span>
+                          {p.phoneNumber2 && <span className="text-xs text-[#004AAD] block">Tel: {p.phoneNumber2}</span>}
+                          {p.email && (
+                            <span className="text-xs text-[#004AAD] font-black break-all block mt-1 bg-white px-2 py-0.5 rounded border border-[#004AAD]">
+                              Email: {p.email}
                             </span>
                           )}
-                          {p.hourlySubscriptionTier && (
-                            <span className="block text-[10px] font-bold text-[#004AAD] mt-0.5">
-                              💰 Rate &amp; Plan: {p.hourlySubscriptionTier} {p.yearlyPlanCommitment ? `• ${p.yearlyPlanCommitment}` : ''}
+                          {p.telegramUsername && (
+                            <span className="text-[11px] text-[#004AAD] font-mono block mt-0.5">
+                              TG: {p.telegramUsername}
                             </span>
-                          )}
-                          {p.curriculumTrack && (
-                            <span className="block text-[10px] font-bold text-[#004AAD] mt-0.5">
-                              {getLocalizedCurriculum(p.curriculumTrack, language)}
-                            </span>
-                          )}
-                          {p.nationalCurriculumGrade && (
-                            <span className="block text-[10px] font-bold text-[#004AAD] mt-0.5">National Grade: {p.nationalCurriculumGrade}</span>
-                          )}
-                          {p.intlCurriculumName && (
-                            <span className="block text-[10px] font-bold text-[#004AAD] mt-0.5">Intl: {p.intlCurriculumName} ({p.intlCurriculumGradeText || 'N/A'})</span>
-                          )}
-                          {p.nationalExamGrade && (
-                            <span className="block text-[10px] font-bold text-[#004AAD] mt-0.5">Exam Prep: {p.nationalExamGrade}</span>
-                          )}
-                          {p.checkpointIntlName && (
-                            <span className="block text-[10px] font-bold text-[#004AAD] mt-0.5">Checkpoint: {p.checkpointIntlName} ({p.checkpointGradeText || 'N/A'})</span>
-                          )}
-                          {Array.isArray(p.specialNeedsTypes) && p.specialNeedsTypes.length > 0 && (
-                            <div className="mt-1.5 p-2 rounded-lg bg-white border border-[#004AAD] text-[11px] text-[#004AAD] space-y-0.5">
-                              <strong className="font-black">Special Needs Education Support:</strong>
-                              <p className="font-medium">{p.specialNeedsTypes.join(', ')}</p>
-                              {p.specialNeedsCustomText && (
-                                <p className="italic text-[10px]">Note: {p.specialNeedsCustomText}</p>
-                              )}
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-3">
-                          <span className="font-semibold text-[#004AAD] block">
-                            {getLocalizedLocation(p.subcity || 'Addis Ababa', language)}
-                          </span>
-                          <span className="text-xs text-[#004AAD] block">
-                            {getLocalizedLocation(p.specificArea || 'Addis Ababa', language)}
-                          </span>
-                          {p.landmark && (
-                            <span className="text-[11px] text-[#004AAD] block">{p.landmark}</span>
                           )}
                         </td>
                         <td className="py-3.5 px-3">
@@ -4837,20 +4786,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                               <span>{deskT.downloadBtn}</span>
                             </button>
                           </div>
-                        </td>
-                        <td className="py-3.5 px-3">
-                          <span className="font-bold text-[#004AAD] text-xs block">Tel: {p.phoneNumber1}</span>
-                          {p.phoneNumber2 && <span className="text-xs text-[#004AAD] block">Tel: {p.phoneNumber2}</span>}
-                          {p.email && (
-                            <span className="text-xs text-[#004AAD] font-black break-all block mt-1 bg-white px-2 py-0.5 rounded border border-[#004AAD]">
-                              Email: {p.email}
-                            </span>
-                          )}
-                          {p.telegramUsername && (
-                            <span className="text-[11px] text-[#004AAD] font-mono block mt-0.5">
-                              TG: {p.telegramUsername}
-                            </span>
-                          )}
                         </td>
                         <td className="py-3.5 px-3">
                           {isApproved ? (
@@ -7178,6 +7113,34 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     </div>
 
                     <div className="pt-3 border-t border-[#004AAD] space-y-2.5 w-full max-w-full min-w-0">
+                      {(() => {
+                        const parentRecord = parentRegistrations.find((p: any) => 
+                          (req.parentEmail && p.email && String(p.email).toLowerCase() === String(req.parentEmail).toLowerCase()) ||
+                          (req.parentName && p.parentFullName && String(p.parentFullName).toLowerCase() === String(req.parentName).toLowerCase())
+                        ) || {};
+
+                        const parentPhone1 = req.parentPhone || parentRecord.phoneNumber1 || parentRecord.phone || '';
+                        const parentPhone2 = parentRecord.phoneNumber2 || '';
+                        const parentEmail = req.parentEmail || parentRecord.email || '';
+                        const parentTelegram = req.telegramUsername || parentRecord.telegramUsername || '';
+
+                        return (
+                          <div className="p-3 rounded-xl bg-white border border-[#004AAD] text-xs space-y-1">
+                            <div className="flex flex-wrap items-center justify-between gap-1">
+                              <strong className="text-[#004AAD] font-black uppercase tracking-wider text-[10px]">Requesting Parent Contact Info:</strong>
+                              {parentTelegram && (
+                                <span className="text-[10px] font-mono font-bold text-[#004AAD] bg-white px-2 py-0.5 rounded border border-[#004AAD]">TG: {parentTelegram}</span>
+                              )}
+                            </div>
+                            <div className="text-[#004AAD] font-bold flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                              <span>{getLocalizedPersonName(req.parentName || parentRecord.parentFullName || 'Parent', language)}</span>
+                              {parentPhone1 && <span>• Tel: {parentPhone1}{parentPhone2 ? ` / ${parentPhone2}` : ''}</span>}
+                              {parentEmail && <span>• Email: {parentEmail}</span>}
+                            </div>
+                          </div>
+                        );
+                      })()}
+
                       <label className="block text-[11px] font-black uppercase tracking-wider text-[#004AAD]">
                         {isAssigned ? deskT.assignAnotherTutorBtn : deskT.assignTutorBtn}
                       </label>
@@ -7202,6 +7165,32 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           ))}
                         </select>
                         <div className="flex items-center gap-2 shrink-0">
+                          {(() => {
+                            const parentRecord = parentRegistrations.find((p: any) => 
+                              (req.parentEmail && p.email && String(p.email).toLowerCase() === String(req.parentEmail).toLowerCase()) ||
+                              (req.parentName && p.parentFullName && String(p.parentFullName).toLowerCase() === String(req.parentName).toLowerCase())
+                            ) || {};
+                            const parentPhone1 = req.parentPhone || parentRecord.phoneNumber1 || parentRecord.phone || '';
+                            const cleanPhone = String(parentPhone1).replace(/\s+/g, '');
+                            return (
+                              <button
+                                type="button"
+                                disabled={!cleanPhone}
+                                onClick={() => {
+                                  if (cleanPhone) {
+                                    window.location.href = `tel:${cleanPhone}`;
+                                  }
+                                }}
+                                className={`px-3 py-2 rounded-xl border-2 border-[#004AAD] text-xs font-black flex items-center justify-center gap-1 shrink-0 transition-colors ${
+                                  cleanPhone ? 'bg-white text-[#004AAD] hover:bg-[#004AAD] hover:text-white cursor-pointer' : 'bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed'
+                                }`}
+                                title={cleanPhone ? `Call Parent at ${parentPhone1}` : 'No phone number available'}
+                              >
+                                <Phone className="w-3.5 h-3.5" />
+                                <span>Call</span>
+                              </button>
+                            );
+                          })()}
                           <button
                             type="button"
                             onClick={() => handleAssignEducatorToRequest(req.id)}

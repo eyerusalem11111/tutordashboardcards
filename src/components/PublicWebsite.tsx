@@ -10,6 +10,7 @@ import {
 import { getLocalizedEducationalLevels } from '../data/localizedEducationalLevels';
 import { getLocalizedTestimonials, LocalizedTestimonial } from '../data/localizedTestimonials';
 import { getSectionTranslations, getActivePlacementsLabel } from '../data/multilingualSections';
+import { MULTILINGUAL_SERVICES } from '../data/multilingualServices';
 import { getLocalizedJob, getJobCardTranslations, getPerCompanyScale } from '../data/localizedJobs';
 import {
   getLocalizedProgramChips,
@@ -1456,187 +1457,173 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {[0, 1].map((passIdx) => {
-            const techData = getLocalizedProgramChips('tech', language || 'en');
-            const langData = getLocalizedProgramChips('lang', language || 'en');
-            const ethicsData = getLocalizedProgramChips('ethics', language || 'en');
+            const lang = language || 'en';
+            const techData = getLocalizedProgramChips('tech', lang);
+            const langData = getLocalizedProgramChips('lang', lang);
+            const ethicsData = getLocalizedProgramChips('ethics', lang);
+
+            const specializedServicesList = [
+              {
+                id: 'curriculum',
+                title: MULTILINGUAL_SERVICES[0]?.title[lang] || MULTILINGUAL_SERVICES[0]?.title.en || 'Educational Curriculum & Pathways',
+                desc: lang === 'am' 
+                  ? 'ከኬጂ እስከ ዩኒቨርሲቲ ለመደበኛ የኢትዮጵያ ካሪኩለም እና ለዓለም አቀፍ ካሪኩለም የተሟላ ግላዊ የቤት ውስጥ እና የኦንላይን ትምህርት ድጋፍ።'
+                  : 'Comprehensive personalized tutoring covering Ethiopian National Curriculum (KG to University) and International Curriculum with diagnostic baseline placement.',
+                categoryBadge: lang === 'am' ? 'የተማሪ ካሪኩለም' : 'Curriculum Pathways',
+                badgeText: 'KG - University Certified',
+                IconComponent: BookOpen,
+                image: 'https://www.gsineducation.com/wp-content/uploads/2023/08/Start-an-Overseas-Education-Consultancy-1-1200x675-1.jpeg',
+                tags: ['National Curriculum', 'International Curriculum', 'KG to University'],
+              },
+              {
+                id: 'exam_prep',
+                title: MULTILINGUAL_SERVICES[1]?.title[lang] || MULTILINGUAL_SERVICES[1]?.title.en || 'Exam Preparation & Board Testing',
+                desc: lang === 'am'
+                  ? 'ለ6ኛ፣ 8ኛ እና 12ኛ ክፍል ሀገር አቀፍና ክልል አቀፍ ፈተናዎች እንዲሁም ለዓለም አቀፍ ቼክፖይንት ቦርድ ፈተናዎች ጥብቅ የፈተና ዝግጅትና ክለሳ።'
+                  : 'Rigorous past-paper drills, mock exams, and targeted coaching for Grades 6, 8, and 12 National Exams, ESSLCE, and International Checkpoint board tests.',
+                categoryBadge: lang === 'am' ? 'የፈተና ዝግጅት' : 'Exam Excellence',
+                badgeText: '98.4% Exam Pass Rate',
+                IconComponent: CheckCircle2,
+                image: 'https://mltu6jhra9hd.i.optimole.com/w:929/h:617/q:mauto/f:best/https://www.gscsm.org/wp-content/uploads/2021/01/exam-preparation.jpg',
+                tags: ['Grade 12 ESSLCE', 'Grade 8 Ministry', 'Grade 6 Regional', 'Checkpoint Exam'],
+              },
+              {
+                id: 'digital',
+                title: t.serviceComputerTitle || 'Computer & Digital Literacy Training',
+                desc: t.serviceComputerDesc || 'Practical training in ICT fundamentals, programming (Python, Scratch, Web Development), Microsoft Office, Google Workspace, Data Literacy, and safe AI tool usage.',
+                categoryBadge: t.serviceTagComputer || 'Programming & IT',
+                badgeText: techData.badge,
+                IconComponent: Laptop,
+                image: 'https://edutechteachers.org/wp-content/uploads/2025/08/Image-1.jpg',
+                tags: techData.chips,
+              },
+              {
+                id: 'languages',
+                title: t.serviceLanguageTitle || 'Global Language & Fluency Training',
+                desc: t.serviceLanguageDesc || 'Immersive multilingual communication: English Fluency, IELTS/TOEFL Prep, Academic Writing, Conversational French, Arabic, Mandarin, German, and Ethiopian national languages.',
+                categoryBadge: t.serviceTagLanguage || 'Language & IELTS',
+                badgeText: langData.badge,
+                IconComponent: Languages,
+                image: 'https://languageadvantage.ca/wp-content/uploads/2025/06/Specific-Language-Qualification-%CE%93Co-Code-P.png',
+                tags: langData.chips,
+              },
+              {
+                id: 'special_needs',
+                title: MULTILINGUAL_SERVICES[4]?.title[lang] || MULTILINGUAL_SERVICES[4]?.title.en || 'Special Needs Education Support',
+                desc: lang === 'am'
+                  ? 'ለልዩ ፍላጎት ተማሪዎች የተሰጠ አጋዥ፣ ታጋሽ እና ሙያዊ የ1-ለ-1 ትምህርታዊ ድጋፍ (Down\'s syndrome እና ሌሎች የትምህርት ዘርፎች)።'
+                  : 'Dedicated, compassionate 1-on-1 specialized learning support for children with diverse developmental needs, Down\'s syndrome, and specialized learning accommodations.',
+                categoryBadge: lang === 'am' ? 'ልዩ ፍላጎት ትምህርት' : 'Special Needs',
+                badgeText: '1-on-1 Inclusive Care',
+                IconComponent: HeartHandshake,
+                image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcShh2BNr5rAsvi385IsK-Y9BHuDpSIl-wiiRcXzSIhb27fQfLlOXr5TItUg&s=10',
+                tags: ['Specialized Support', 'Down\'s Syndrome', 'Inclusive Learning', '1-on-1 Care'],
+              },
+              {
+                id: 'spiritual',
+                title: MULTILINGUAL_SERVICES[5]?.title[lang] || MULTILINGUAL_SERVICES[5]?.title.en || 'Spiritual & Religious Studies',
+                desc: lang === 'am'
+                  ? 'ባህላዊ የአብነት ትምህርት (ግዕዝ)፣ ጥልቅ የመፅሐፍ ቅዱስ ጥናት እና የቁርአን (ተጅዊድ) ትምህርት በብቁ ሊቃውንት።'
+                  : 'Traditional Orthodox Church education (Abnet and Ge\'ez), comprehensive Bible study, and Quranic recitation with Tajweed instruction by qualified scholars.',
+                categoryBadge: lang === 'am' ? 'መንፈሳዊ ትምህርት' : 'Spiritual Studies',
+                badgeText: 'Qualified Scholars',
+                IconComponent: BookOpen,
+                image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFJHN1RhTtOmSGxMUgOzlLZ6YsRdWxyS9a_qgPoww2nUpUejFKe_wbZQOy&s=10',
+                tags: ['Abnet & Ge\'ez', 'Bible Study', 'Quran & Tajweed', 'Islamic Studies'],
+              },
+              {
+                id: 'arts',
+                title: MULTILINGUAL_SERVICES[6]?.title[lang] || MULTILINGUAL_SERVICES[6]?.title.en || 'Arts, Music & Traditional Instruments',
+                desc: lang === 'am'
+                  ? 'በባህላዊ የሙዚቃ መሳሪያዎች (ክራር፣ መሰንቆ)፣ በዘመናዊ ጊታር እና ፒያኖ እንዲሁም በስዕል እና ጥበብ ባለሙያዎች የሚሰጥ ሙያዊ ስልጠና።'
+                  : 'Professional coaching in traditional Ethiopian instruments (Kirar, Masinko), modern acoustic/electric guitar, electronic keyboard/piano, drawing, and fine art.',
+                categoryBadge: lang === 'am' ? 'እደጥበባት እና ሙዚቃ' : 'Arts & Music',
+                badgeText: 'Master Instructors',
+                IconComponent: Code2,
+                image: 'https://assets.westdean.ac.uk/cdn-cgi/image/fit=crop%2Cformat=jpeg%2Cbackground=%23efefef%2Cquality=85%2Cwidth=800%2Cheight=600%2Ctrim=0%3B71%3B0%3B70/images/original/38123-img-0001.jpg',
+                tags: ['Kirar Lyre', 'Masinko', 'Guitar & Piano', 'Fine Art & Drawing'],
+              },
+              {
+                id: 'psychological',
+                title: MULTILINGUAL_SERVICES[7]?.title[lang] || MULTILINGUAL_SERVICES[7]?.title.en || 'Psychological Support & Mentorship',
+                desc: lang === 'am'
+                  ? 'ተማሪዎች በራስ መተማመን እንዲያዳብሩ፣ የትምህርት ተነሳሽነት እንዲኖራቸው እና የፈተና ስጋት/ጭንቀት እንዲቋቋሙ የሚደረግ የስነ-ልቦና ድጋፍ።'
+                  : 'Fostering self-confidence, academic motivation, time management, emotional intelligence, and specialized exam anxiety counseling for students.',
+                categoryBadge: lang === 'am' ? 'ስነ-ልቦና ድጋፍ' : 'Mentorship',
+                badgeText: 'Student Wellbeing',
+                IconComponent: HeartHandshake,
+                image: 'https://images.ctfassets.net/23f90xeuxe4g/5rxX10WQsajiWoThEr4dMf/2903a1efbcef7b9f171346a0e2749a6d/person-in-therapy-session-3.jpg?w=1920&fm=webp&q=90',
+                tags: ['Self-Confidence', 'Academic Motivation', 'Exam Anxiety Counseling', 'Mentorship'],
+              },
+            ];
+
             return (
               <React.Fragment key={passIdx}>
-                {/* Service 1: Computer & Digital Literacy Training */}
-                <div className="service-card min-w-[300px] sm:min-w-[360px] md:min-w-[390px] max-w-[390px] shrink-0 p-6 sm:p-7 rounded-3xl bg-white dark:bg-[#004AAD] text-[#004AAD] dark:text-white border-2 border-[#004AAD] dark:border-white shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
-                  <div className="space-y-4">
-                    <div className="w-full h-52 sm:h-60 rounded-2xl overflow-hidden bg-[#004AAD] border-2 border-white dark:border-white flex items-center justify-center text-white">
-                      <img 
-                        src="https://www.learning.com/wp-content/uploads/2023/09/Digital-Literacy-Curriculum-blog-1.png" 
-                        onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/service-computer.png'; }}
-                        alt="Computer & Digital Literacy Training"
-                        width={390}
-                        height={240}
-                        loading="lazy"
-                        decoding="async"
-                        style={{ objectFit: 'cover', objectPosition: 'top center' }}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300" 
-                      />
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-[#004AAD] border border-white flex items-center justify-center text-white shrink-0">
-                        <Laptop className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <span className="px-2.5 py-0.5 rounded-md bg-[#004AAD] text-white border border-white text-[10px] font-bold uppercase tracking-wider inline-block">
-                          {t.serviceTagComputer}
-                        </span>
-                        <h3 className="text-base sm:text-lg font-black text-[#004AAD] dark:text-white mt-1 leading-snug">
-                          {t.serviceComputerTitle}
-                        </h3>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-[#004AAD] dark:text-white font-medium leading-relaxed">
-                      {t.serviceComputerDesc}
-                    </p>
-
-                    <div className="pt-2 border-t border-[#004AAD] dark:border-white flex flex-wrap gap-1.5">
-                      {techData.chips.map(chip => (
-                        <span key={chip} className="ador-white-pill px-2.5 py-0.5 rounded bg-white text-[#004AAD] text-[10px] font-extrabold border border-[#004AAD]">
-                          {chip}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="pt-5 mt-4 border-t border-[#004AAD] dark:border-white flex items-center justify-between gap-3 flex-wrap">
-                    <span className="text-[11px] font-bold text-[#004AAD] dark:text-white flex items-center gap-1.5 shrink-0">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#004AAD] dark:text-white" />
-                      <span>{techData.badge}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleStartParentRegistration}
-                      className="ador-white-btn px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#004AAD] text-[#004AAD] dark:text-white border border-[#004AAD] dark:border-white hover:bg-[#004AAD] dark:hover:bg-[#004AAD] hover:text-white dark:hover:border-white text-xs font-extrabold transition-colors shrink-0 cursor-pointer"
+                {specializedServicesList.map((service) => {
+                  const IconComp = service.IconComponent;
+                  return (
+                    <div 
+                      key={`${passIdx}-${service.id}`}
+                      className="service-card min-w-[300px] sm:min-w-[360px] md:min-w-[390px] max-w-[390px] shrink-0 p-6 sm:p-7 rounded-3xl bg-white dark:bg-[#004AAD] text-[#004AAD] dark:text-white border-2 border-[#004AAD] dark:border-white shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group"
                     >
-                      <span>{t.serviceEnrollBtn || techData.enrollBtn}</span>
-                    </button>
-                  </div>
-                </div>
+                      <div className="space-y-4">
+                        <div className="w-full h-52 sm:h-60 rounded-2xl overflow-hidden bg-[#004AAD] border-2 border-white dark:border-white flex items-center justify-center text-white">
+                          <img 
+                            src={service.image} 
+                            onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/service-computer.png'; }}
+                            alt={service.title}
+                            width={390}
+                            height={240}
+                            loading="lazy"
+                            decoding="async"
+                            style={{ objectFit: 'cover', objectPosition: 'top center' }}
+                            className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300" 
+                          />
+                        </div>
 
-                {/* Service 2: Global Language & Fluency Training */}
-                <div className="service-card min-w-[300px] sm:min-w-[360px] md:min-w-[390px] max-w-[390px] shrink-0 p-6 sm:p-7 rounded-3xl bg-white dark:bg-[#004AAD] text-[#004AAD] dark:text-white border-2 border-[#004AAD] dark:border-white shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
-                  <div className="space-y-4">
-                    <div className="w-full h-52 sm:h-60 rounded-2xl overflow-hidden bg-[#004AAD] border-2 border-white dark:border-white flex items-center justify-center text-white">
-                      <img 
-                        src="https://languageadvantage.ca/wp-content/uploads/2025/06/Specific-Language-Qualification-%CE%93Co-Code-P.png" 
-                        onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/hero-tutor.jpg'; }}
-                        alt="Global Language Learning Qualification"
-                        width={390}
-                        height={240}
-                        loading="lazy"
-                        decoding="async"
-                        style={{ objectFit: 'cover', objectPosition: 'top center' }}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300" 
-                      />
-                    </div>
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-[#004AAD] border border-white flex items-center justify-center text-white shrink-0">
+                            <IconComp className="w-5 h-5 text-white" />
+                          </div>
+                          <div>
+                            <span className="px-2.5 py-0.5 rounded-md bg-[#004AAD] text-white border border-white text-[10px] font-bold uppercase tracking-wider inline-block">
+                              {service.categoryBadge}
+                            </span>
+                            <h3 className="text-base sm:text-lg font-black text-[#004AAD] dark:text-white mt-1 leading-snug">
+                              {service.title}
+                            </h3>
+                          </div>
+                        </div>
 
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-[#004AAD] border border-white flex items-center justify-center text-white shrink-0">
-                        <Languages className="w-5 h-5 text-white" />
+                        <p className="text-xs text-[#004AAD] dark:text-white font-medium leading-relaxed">
+                          {service.desc}
+                        </p>
+
+                        <div className="pt-2 border-t border-[#004AAD] dark:border-white flex flex-wrap gap-1.5">
+                          {service.tags.map(chip => (
+                            <span key={chip} className="ador-white-pill px-2.5 py-0.5 rounded bg-white text-[#004AAD] text-[10px] font-extrabold border border-[#004AAD]">
+                              {chip}
+                            </span>
+                          ))}
+                        </div>
                       </div>
-                      <div>
-                        <span className="px-2.5 py-0.5 rounded-md bg-[#004AAD] text-white border border-white text-[10px] font-bold uppercase tracking-wider inline-block">
-                          {t.serviceTagLanguage}
+
+                      <div className="pt-5 mt-4 border-t border-[#004AAD] dark:border-white flex items-center justify-between gap-3 flex-wrap">
+                        <span className="text-[11px] font-bold text-[#004AAD] dark:text-white flex items-center gap-1.5 shrink-0">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#004AAD] dark:text-white" />
+                          <span>{service.badgeText}</span>
                         </span>
-                        <h3 className="text-base sm:text-lg font-black text-[#004AAD] dark:text-white mt-1 leading-snug">
-                          {t.serviceLanguageTitle}
-                        </h3>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-[#004AAD] dark:text-white font-medium leading-relaxed">
-                      {t.serviceLanguageDesc}
-                    </p>
-
-                    <div className="pt-2 border-t border-[#004AAD] dark:border-white flex flex-wrap gap-1.5">
-                      {langData.chips.map(chip => (
-                        <span key={chip} className="ador-white-pill px-2.5 py-0.5 rounded bg-white text-[#004AAD] text-[10px] font-extrabold border border-[#004AAD]">
-                          {chip}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="pt-5 mt-4 border-t border-[#004AAD] dark:border-white flex items-center justify-between gap-3 flex-wrap">
-                    <span className="text-[11px] font-bold text-[#004AAD] dark:text-white flex items-center gap-1.5 shrink-0">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#004AAD] dark:text-white" />
-                      <span>{langData.badge}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleStartParentRegistration}
-                      className="ador-white-btn px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#004AAD] text-[#004AAD] dark:text-white border border-[#004AAD] dark:border-white hover:bg-[#004AAD] dark:hover:bg-[#004AAD] hover:text-white dark:hover:border-white text-xs font-extrabold transition-colors shrink-0 cursor-pointer"
-                    >
-                      <span>{t.serviceEnrollBtn || langData.enrollBtn}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Service 3: Ethics & Character Building Training */}
-                <div className="service-card min-w-[300px] sm:min-w-[360px] md:min-w-[390px] max-w-[390px] shrink-0 p-6 sm:p-7 rounded-3xl bg-white dark:bg-[#004AAD] text-[#004AAD] dark:text-white border-2 border-[#004AAD] dark:border-white shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
-                  <div className="space-y-4">
-                    <div className="w-full h-52 sm:h-60 rounded-2xl overflow-hidden bg-[#004AAD] border-2 border-white dark:border-white flex items-center justify-center text-white">
-                      <img 
-                        src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSWUZLUE0B9olRW5_cK84ELiP-68Yap3U9tqp73ADPJ2A&s=10" 
-                        onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/service-ethics.png'; }}
-                        alt="Ethics & Moral Character Development"
-                        width={390}
-                        height={240}
-                        loading="lazy"
-                        decoding="async"
-                        style={{ objectFit: 'cover', objectPosition: 'top center' }}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300" 
-                      />
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-[#004AAD] border border-white flex items-center justify-center text-white shrink-0">
-                        <HeartHandshake className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <span className="px-2.5 py-0.5 rounded-md bg-[#004AAD] text-white border border-white text-[10px] font-bold uppercase tracking-wider inline-block">
-                          {t.serviceTagEthics}
-                        </span>
-                        <h3 className="text-base sm:text-lg font-black text-[#004AAD] dark:text-white mt-1 leading-snug">
-                          {t.serviceEthicsTitle}
-                        </h3>
+                        <button
+                          type="button"
+                          onClick={handleStartParentRegistration}
+                          className="ador-white-btn px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#004AAD] text-[#004AAD] dark:text-white border border-[#004AAD] dark:border-white hover:bg-[#004AAD] dark:hover:bg-[#004AAD] hover:text-white dark:hover:border-white text-xs font-extrabold transition-colors shrink-0 cursor-pointer"
+                        >
+                          <span>{t.serviceEnrollBtn || 'Enroll in Program'}</span>
+                        </button>
                       </div>
                     </div>
-
-                    <p className="text-xs text-[#004AAD] dark:text-white font-medium leading-relaxed">
-                      {t.serviceEthicsDesc}
-                    </p>
-
-                    <div className="pt-2 border-t border-[#004AAD] dark:border-white flex flex-wrap gap-1.5">
-                      {ethicsData.chips.map(chip => (
-                        <span key={chip} className="ador-white-pill px-2.5 py-0.5 rounded bg-white text-[#004AAD] text-[10px] font-extrabold border border-[#004AAD]">
-                          {chip}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="pt-5 mt-4 border-t border-[#004AAD] dark:border-white flex items-center justify-between gap-3 flex-wrap">
-                    <span className="text-[11px] font-bold text-[#004AAD] dark:text-white flex items-center gap-1.5 shrink-0">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#004AAD] dark:text-white" />
-                      <span>{ethicsData.badge}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleStartParentRegistration}
-                      className="ador-white-btn px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#004AAD] text-[#004AAD] dark:text-white border border-[#004AAD] dark:border-white hover:bg-[#004AAD] dark:hover:bg-[#004AAD] hover:text-white dark:hover:border-white text-xs font-extrabold transition-colors shrink-0 cursor-pointer"
-                    >
-                      <span>{t.serviceEnrollBtn || ethicsData.enrollBtn}</span>
-                    </button>
-                  </div>
-                </div>
+                  );
+                })}
               </React.Fragment>
             );
           })}
@@ -2062,9 +2049,10 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
         id="register"
         ref={registerSectionRef}
         style={{
-          transform: registerInView ? 'translateY(0px) scale(1)' : 'translateY(28px) scale(0.98)',
+          transform: registerInView ? 'translate3d(0, 0, 0) scale(1)' : 'translate3d(0, 12px, 0) scale(0.99)',
           opacity: registerInView ? 1 : 0,
-          transition: 'transform 1100ms cubic-bezier(0.22, 1, 0.36, 1), opacity 900ms ease-out',
+          transition: 'transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out',
+          willChange: registerInView ? 'auto' : 'transform, opacity',
         }}
         className="p-6 sm:p-10 rounded-3xl bg-[#004AAD] text-white space-y-6 shadow-2xl border-2 border-white scroll-mt-28 relative overflow-hidden overflow-x-hidden w-full max-w-full"
       >
@@ -2082,14 +2070,14 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
             const scatterY = Math.sin(angle) * dist;
             const rot = (idx * 13 - 45);
 
-            let transform = `translate(${scatterX}px, ${scatterY}px) rotate(${rot}deg) scale(0.2)`;
+            let transform = `translate3d(${scatterX}px, ${scatterY}px, 0px) rotate(${rot}deg) scale(0.2)`;
             let opacity = 0;
 
             if (gridPhase === 'gathering') {
-              transform = 'translate(0px, 0px) rotate(0deg) scale(1)';
+              transform = 'translate3d(0px, 0px, 0px) rotate(0deg) scale(1)';
               opacity = 0.38;
             } else if (gridPhase === 'settled') {
-              transform = 'translate(0px, 0px) rotate(0deg) scale(1)';
+              transform = 'translate3d(0px, 0px, 0px) rotate(0deg) scale(1)';
               opacity = 0;
             }
 
@@ -2101,8 +2089,9 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
                   left: `${(col / 16) * 100}%`,
                   transform,
                   opacity,
-                  transition: 'transform 1200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 800ms ease-out',
-                  transitionDelay: `${(idx % 16) * 22}ms`,
+                  transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease-out',
+                  transitionDelay: `${Math.min((idx % 16) * 3, 35)}ms`,
+                  willChange: gridPhase === 'gathering' ? 'transform, opacity' : 'auto',
                 }}
                 className="absolute w-[6.25%] h-[6.25%] rounded-xs bg-white/40 backdrop-blur-[1px] shadow-2xs border border-white/60"
               />
@@ -2111,8 +2100,8 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
         </div>
 
         <div
-          className={`text-center max-w-xl mx-auto space-y-1 relative z-10 min-w-0 transition-[transform,opacity] duration-700 ease-out ${
-            registerInView ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
+          className={`text-center max-w-xl mx-auto space-y-1 relative z-10 min-w-0 transition-[transform,opacity] duration-200 ease-out ${
+            registerInView ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
           }`}
         >
           <span className="px-3 py-0.5 rounded-full bg-white text-[#004AAD] text-xs sm:text-sm font-bold uppercase tracking-wider inline-block break-words [overflow-wrap:anywhere] max-w-full">
@@ -2130,9 +2119,10 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
           {/* Parent Registration Card */}
           <div
             style={{
-              transform: registerInView ? 'translate(0px, 0px) scale(1)' : 'translate(-35px, -25px) scale(0.95)',
+              transform: registerInView ? 'translate3d(0, 0, 0) scale(1)' : 'translate3d(-15px, -10px, 0) scale(0.98)',
               opacity: registerInView ? 1 : 0,
-              transition: 'transform 1100ms cubic-bezier(0.22, 1, 0.36, 1) 100ms, opacity 900ms ease-out 100ms',
+              transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1) 30ms, opacity 180ms ease-out 30ms',
+              willChange: registerInView ? 'auto' : 'transform, opacity',
             }}
             className="h-full flex flex-col relative overflow-hidden rounded-2xl min-w-0 w-full max-w-full will-change-[transform,opacity]"
           >
@@ -2169,9 +2159,10 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
           {/* Tutor Application Card */}
           <div
             style={{
-              transform: registerInView ? 'translate(0px, 0px) scale(1)' : 'translate(35px, 25px) scale(0.95)',
+              transform: registerInView ? 'translate3d(0, 0, 0) scale(1)' : 'translate3d(15px, 10px, 0) scale(0.98)',
               opacity: registerInView ? 1 : 0,
-              transition: 'transform 1100ms cubic-bezier(0.22, 1, 0.36, 1) 200ms, opacity 900ms ease-out 200ms',
+              transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1) 60ms, opacity 180ms ease-out 60ms',
+              willChange: registerInView ? 'auto' : 'transform, opacity',
             }}
             className="h-full flex flex-col relative overflow-hidden rounded-2xl min-w-0 w-full max-w-full will-change-[transform,opacity]"
           >

@@ -910,17 +910,17 @@ export const TutorPortal: React.FC<TutorPortalProps> = ({
   const heroLabels = HERO_LABELS[language as SupportedLanguage] || HERO_LABELS['en'];
 
   const tutorSubjects = useMemo(() => {
-    const s = tutor.subjects || (tutor as any).qualifiedSubjects || (tutor as any).teachingSubjects || tutor.specialties || [];
+    const s = tutor.subjects || (tutor as any).qualifiedSubjects || (tutor as any).teachingSubjects || [];
     return Array.isArray(s) ? s.filter(Boolean) : [String(s)].filter(Boolean);
   }, [tutor]);
 
   const tutorGrades = useMemo(() => {
-    const g = (tutor as any).grades || (tutor as any).gradeLevels || (tutor as any).teachingGrades || [];
+    const g = (tutor as any).grades || (tutor as any).gradeLevels || (tutor as any).teachingGrades || (tutor as any).tutorTeachingPreferences || [];
     return Array.isArray(g) ? g.filter(Boolean) : [String(g)].filter(Boolean);
   }, [tutor]);
 
   const tutorSpecialties = useMemo(() => {
-    const sp = tutor.specialties || [];
+    const sp = (tutor as any).specialties || [];
     return Array.isArray(sp) ? sp.filter(Boolean) : [String(sp)].filter(Boolean);
   }, [tutor]);
 
@@ -934,8 +934,8 @@ export const TutorPortal: React.FC<TutorPortalProps> = ({
       ? `${(tutor as any).qualificationTier} in ${(tutor as any).fieldOfStudy}` 
       : (tutor as any).qualificationTier || (tutor as any).fieldOfStudy || 'Accredited Educator');
 
-  const tutorDeliveryMode = (tutor as any).deliveryMode || (tutor as any).preferredMode || '';
-  const tutorAvailability = (tutor as any).availability || (tutor as any).scheduleSummary || '';
+  const tutorDeliveryModeRaw = (tutor as any).jobSitePreference || (tutor as any).deliveryMode || (tutor as any).preferredMode || '';
+  const tutorDeliveryMode = Array.isArray(tutorDeliveryModeRaw) ? tutorDeliveryModeRaw.join(', ') : String(tutorDeliveryModeRaw || '');
   const tutorEmail = tutor.email || (tutor as any).tutorEmail || '';
   const tutorPhone = tutor.phone || (tutor as any).tutorPhone || '';
 
@@ -1038,8 +1038,8 @@ export const TutorPortal: React.FC<TutorPortalProps> = ({
           </div>
         </div>
 
-        {/* Detailed Background Grid: Subjects, Grades, Specialties, Delivery Mode, Availability */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-white/20 text-xs">
+        {/* Detailed Background Grid: Subjects, Grades, Delivery Mode */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-4 border-t border-white/20 text-xs">
           <div className="p-3.5 rounded-2xl bg-white/10 border border-white/20 space-y-1">
             <span className="font-bold text-white/80 uppercase tracking-wider block text-[10px]">{heroLabels.subjectsLabel}</span>
             <div className="font-black text-white flex flex-wrap gap-1">
@@ -1058,13 +1058,6 @@ export const TutorPortal: React.FC<TutorPortalProps> = ({
             <span className="font-bold text-white/80 uppercase tracking-wider block text-[10px]">{heroLabels.deliveryLabel}</span>
             <div className="font-black text-white">
               {tutorDeliveryMode || '—'}
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-white/10 border border-white/20 space-y-1">
-            <span className="font-bold text-white/80 uppercase tracking-wider block text-[10px]">{heroLabels.availabilityLabel}</span>
-            <div className="font-black text-white">
-              {tutorAvailability || '—'}
             </div>
           </div>
         </div>
