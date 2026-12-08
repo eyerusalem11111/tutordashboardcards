@@ -736,6 +736,77 @@ export function removeStoredRegistration(id: string): void {
   safeStorage.setItem(PENDING_REGISTRATIONS_KEY, JSON.stringify(updated));
 }
 
+export function purgeDeletedRecordFromStorage(id: string): void {
+  const cleanId = String(id || '').trim();
+  if (!cleanId || typeof window === 'undefined') return;
+
+  try {
+    // 1. Purge from localStorage
+    if (window.localStorage) {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        const val = localStorage.getItem(key);
+        if (!val) continue;
+        try {
+          const parsed = JSON.parse(val);
+          if (Array.isArray(parsed)) {
+            const filtered = parsed.filter((item: any) => {
+              if (!item) return true;
+              const itemId = String(item.id || item.parentId || item.tutorId || item.applicationId || item.reportId || item.payoutId || item.jobId || '').trim();
+              return itemId !== cleanId;
+            });
+            if (filtered.length !== parsed.length) {
+              localStorage.setItem(key, JSON.stringify(filtered));
+            }
+          } else if (parsed && typeof parsed === 'object') {
+            const objId = String(parsed.id || parsed.parentId || parsed.tutorId || parsed.applicationId || '').trim();
+            if (objId === cleanId) {
+              localStorage.removeItem(key);
+            }
+          }
+        } catch {
+          // not json
+        }
+      }
+    }
+
+    // 2. Purge from sessionStorage
+    if (window.sessionStorage) {
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const key = sessionStorage.key(i);
+        if (!key) continue;
+        const val = sessionStorage.getItem(key);
+        if (!val) continue;
+        try {
+          const parsed = JSON.parse(val);
+          if (Array.isArray(parsed)) {
+            const filtered = parsed.filter((item: any) => {
+              if (!item) return true;
+              const itemId = String(item.id || item.parentId || item.tutorId || '').trim();
+              return itemId !== cleanId;
+            });
+            if (filtered.length !== parsed.length) {
+              sessionStorage.setItem(key, JSON.stringify(filtered));
+            }
+          }
+        } catch {}
+      }
+    }
+
+    // 3. Clear browser Cache API storage
+    if (typeof window !== 'undefined' && 'caches' in window) {
+      window.caches.keys().then((names) => {
+        names.forEach((name) => {
+          window.caches.delete(name).catch(() => {});
+        });
+      }).catch(() => {});
+    }
+  } catch (e) {
+    console.error('[safeStorage] Error purging deleted record:', e);
+  }
+}
+
 // Safely forward standard localStorage.setItem / getItem / removeItem calls through safeStorage with reentrancy protection
 if (typeof window !== 'undefined') {
   try {

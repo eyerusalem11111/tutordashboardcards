@@ -36,7 +36,6 @@ import { getLocalizedJob } from '../data/localizedJobs';
 import { createReceiptPlaceholder, createPayoutReceiptPlaceholder } from '../data/initialData';
 import { getLocalizedSubItemText } from '../data/multilingualServices';
 const SafeDocumentViewer = React.lazy(() => import('./SafeDocumentViewer').then(m => ({ default: m.SafeDocumentViewer })));
-const AuditRecoverySection = React.lazy(() => import('./AuditRecoverySection').then(m => ({ default: m.AuditRecoverySection })));
 import {
   hydrateVaultCache,
   getCachedVaultRecord,
@@ -75,7 +74,11 @@ import {
   checkRegistrationUniqueness, 
   UserUniquenessCheckItem 
 } from '../utils/ethiopianValidation';
-import { safeStorage, getStoredRegistrations } from '../utils/safeStorage';
+import {
+  safeStorage,
+  getStoredRegistrations,
+  purgeDeletedRecordFromStorage,
+} from '../utils/safeStorage';
 import { syncManager, syncCredentialsToServer, uploadDataUrlToServer } from '../utils/syncManager';
 import { compressFileToDataUrl } from '../utils/imageCompressor';
 import { 
@@ -153,18 +156,6 @@ function formatAdminTimestamp(rawDate?: string): string {
   }
   return clean.includes('•') ? clean : `${clean} • 09:30 AM`;
 }
-import {
-  getAuditRevisionLog,
-  getTrashVaultItems,
-  recordAuditMutation,
-  markAuditRevisionRestored,
-  removeRecordFromTrashVault,
-  deleteAuditRevisionPermanently,
-  deleteTrashItemPermanently,
-  syncAuditLogFromWordPress,
-  AuditRevisionEntry,
-  TrashedRecordItem,
-} from '../utils/auditVersionControl';
 
 interface AdminPortalProps {
   payments: PaymentRecord[];
@@ -377,11 +368,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const canViewJobs = isSuperAdmin || canPostJobs || canManageApplications;
   const canViewPayouts = isSuperAdmin || canVerifyPayments;
   const canViewRoles = isSuperAdmin || canAssignRoles;
-  const canViewAuditBackup = isSuperAdmin || canAssignRoles;
 
   // Compute allowed tabs based on classified role permissions
-  const allowedTabs: Array<'parent_desk' | 'tutor_desk' | 'parent_requests' | 'resigned_tutors' | 'payments' | 'membership' | 'service fees' | 'reports' | 'daily_reports' | 'inquiries' | 'jobs' | 'payouts' | 'roles' | 'audit_backup'> = useMemo(() => {
-    const tabs: Array<'parent_desk' | 'tutor_desk' | 'parent_requests' | 'resigned_tutors' | 'payments' | 'membership' | 'service fees' | 'reports' | 'daily_reports' | 'inquiries' | 'jobs' | 'payouts' | 'roles' | 'audit_backup'> = [];
+  const allowedTabs: Array<'parent_desk' | 'tutor_desk' | 'parent_requests' | 'resigned_tutors' | 'payments' | 'membership' | 'service fees' | 'reports' | 'daily_reports' | 'inquiries' | 'jobs' | 'payouts' | 'roles'> = useMemo(() => {
+    const tabs: Array<'parent_desk' | 'tutor_desk' | 'parent_requests' | 'resigned_tutors' | 'payments' | 'membership' | 'service fees' | 'reports' | 'daily_reports' | 'inquiries' | 'jobs' | 'payouts' | 'roles'> = [];
     if (canViewParentDesk) tabs.push('parent_desk');
     if (canViewTutorDesk) tabs.push('tutor_desk');
     if (canViewParentRequests) tabs.push('parent_requests');
@@ -395,38 +385,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     if (canViewJobs) tabs.push('jobs');
     if (canViewPayouts) tabs.push('payouts');
     if (canViewRoles) tabs.push('roles');
-    if (canViewAuditBackup) tabs.push('audit_backup');
     if (tabs.length === 0) tabs.push('parent_desk');
     return tabs;
-  }, [canViewParentDesk, canViewTutorDesk, canViewParentRequests, canViewResignedTutors, canViewPayments, canViewMembership, canViewServiceFees, canViewReports, canViewDailyReports, canViewInquiries, canViewJobs, canViewPayouts, canViewRoles, canViewAuditBackup]);
+  }, [canViewParentDesk, canViewTutorDesk, canViewParentRequests, canViewResignedTutors, canViewPayments, canViewMembership, canViewServiceFees, canViewReports, canViewDailyReports, canViewInquiries, canViewJobs, canViewPayouts, canViewRoles]);
 
   const defaultTab = allowedTabs[0] || 'parent_desk';
 
-  const [activeTab, setActiveTab] = useState<'parent_desk' | 'tutor_desk' | 'parent_requests' | 'resigned_tutors' | 'payments' | 'membership' | 'service fees' | 'reports' | 'daily_reports' | 'inquiries' | 'jobs' | 'payouts' | 'roles' | 'audit_backup'>(defaultTab);
+  const [activeTab, setActiveTab] = useState<'parent_desk' | 'tutor_desk' | 'parent_requests' | 'resigned_tutors' | 'payments' | 'membership' | 'service fees' | 'reports' | 'daily_reports' | 'inquiries' | 'jobs' | 'payouts' | 'roles'>(defaultTab);
   const [searchTerm, setSearchTerm] = useState('');
-
-  // Recovery, Audit Log & Version-Control Backup State (lazy-hydrated when audit_backup tab is opened)
-  const [auditRevisions, setAuditRevisions] = useState<AuditRevisionEntry[]>([]);
-  const [trashVaultItems, setTrashVaultItems] = useState<TrashedRecordItem[]>([]);
-  const [auditSubView, setAuditSubView] = useState<'commits' | 'trash'>('commits');
-  const [auditFilterType, setAuditFilterType] = useState<string>('ALL');
-  const [selectedAuditDiff, setSelectedAuditDiff] = useState<AuditRevisionEntry | null>(null);
-
-  const refreshAuditLogs = () => {
-    setAuditRevisions(getAuditRevisionLog());
-    setTrashVaultItems(getTrashVaultItems());
-  };
-
-  React.useEffect(() => {
-    syncManager.pullUnifiedStateFromServer(true);
-    if (activeTab !== 'audit_backup') return;
-    refreshAuditLogs();
-    syncAuditLogFromWordPress().then((synced) => {
-      if (synced && synced.length > 0) {
-        setAuditRevisions(synced);
-      }
-    });
-  }, [activeTab]);
 
   // Daily Tutor Attendance & Session Reports (Requirement 6)
   const deskT = getDeskLocalization(language);
@@ -543,6 +509,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   };
 
   const handleDeleteParentRequest = async (reqId: string) => {
+    purgeDeletedRecordFromStorage(reqId);
     try {
       await syncManager.deleteItemOnServer('parentTutorRequests', reqId);
       setParentTutoringRequests((prev) => {
@@ -554,7 +521,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         } catch {}
         return updated;
       });
-      showToast('info', 'Parent tutor request removed.', 'Request Deleted');
+      showToast('info', 'Parent tutor request permanently removed.', 'Request Deleted');
     } catch (err: any) {
       showToast('error', err?.message || 'Failed to delete parent request from the database.', 'Delete Failed');
     }
@@ -576,6 +543,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   };
 
   const handleDeleteResignation = async (resId: string) => {
+    purgeDeletedRecordFromStorage(resId);
     try {
       await syncManager.deleteItemOnServer('tutorResignations', resId);
       setTutorResignations((prev) => {
@@ -587,7 +555,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         } catch {}
         return updated;
       });
-      showToast('info', 'Resignation record removed.', 'Record Deleted');
+      showToast('info', 'Resignation record permanently removed.', 'Record Deleted');
     } catch (err: any) {
       showToast('error', err?.message || 'Failed to delete resignation record from the database.', 'Delete Failed');
     }
@@ -1131,20 +1099,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       const nextMap = { ...adminAddendumDocs, [tutorId]: [newDoc, ...prevList] };
       setAdminAddendumDocs(nextMap);
       safeStorage.setItem('ador_admin_tutor_addendums', JSON.stringify(nextMap));
-
-      recordAuditMutation({
-        authorId: effectiveUser.id || 'admin-1',
-        authorName: effectiveUser.name || 'Super Admin',
-        authorRole: currentDesignation,
-        actionType: 'FILE_REPLACE',
-        entityType: 'file',
-        entityId: `${tutorId}_${newDoc.id}`,
-        entityLabel: `${tutorName} — ${newDoc.title}`,
-        summary: `Uploaded administrative addendum "${file.name}" to ${tutorName}'s dossier`,
-        previousState: null,
-        newState: { tutorId, tutorName, docId: newDoc.id, title: newDoc.title, uploadedAt: newDoc.uploadedAt },
-      });
-      refreshAuditLogs();
       showToast('success', `Administrative addendum "${file.name}" added to ${tutorName}'s file repository.`, 'Addendum Uploaded');
     } catch (err: any) {
       if (inputEl) inputEl.value = '';
@@ -1190,19 +1144,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       const nextMap = { ...adminAddendumDocs, [tutorId]: nextList };
       setAdminAddendumDocs(nextMap);
       safeStorage.setItem('ador_admin_tutor_addendums', JSON.stringify(nextMap));
-      recordAuditMutation({
-        authorId: effectiveUser.id || 'admin-1',
-        authorName: effectiveUser.name || 'Super Admin',
-        authorRole: currentDesignation,
-        actionType: 'FILE_REPLACE',
-        entityType: 'file',
-        entityId: `${tutorId}_${docId}`,
-        entityLabel: `${tutorName} — ${updatedDoc.title}`,
-        summary: `Replaced administrative addendum with "${updatedDoc.title}" in ${tutorName}'s dossier`,
-        previousState: targetDoc,
-        newState: updatedDoc,
-      });
-      refreshAuditLogs();
       if (inputEl) inputEl.value = '';
       showToast('success', `Replaced file with "${updatedDoc.title}".`, 'Document Replaced');
     } catch (err: any) {
@@ -1212,6 +1153,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   };
 
   const handleDeleteAdminAddendum = (tutorId: string, tutorName: string, docId: string, docTitle: string) => {
+    purgeDeletedRecordFromStorage(docId);
+    purgeDeletedRecordFromStorage(`${tutorId}_${docId}`);
     const prevList = adminAddendumDocs[tutorId] || [];
     const targetDoc = prevList.find(d => d.id === docId) || null;
     if (targetDoc?.url) {
@@ -1224,20 +1167,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     const nextMap = { ...adminAddendumDocs, [tutorId]: prevList.filter(d => d.id !== docId) };
     setAdminAddendumDocs(nextMap);
     safeStorage.setItem('ador_admin_tutor_addendums', JSON.stringify(nextMap));
-
-    recordAuditMutation({
-      authorId: effectiveUser.id || 'admin-1',
-      authorName: effectiveUser.name || 'Super Admin',
-      authorRole: currentDesignation,
-      actionType: 'FILE_DELETE',
-      entityType: 'file',
-      entityId: `${tutorId}_${docId}`,
-      entityLabel: `${tutorName} — ${docTitle}`,
-      summary: `Deleted administrative addendum "${docTitle}" from ${tutorName}'s dossier`,
-      previousState: targetDoc,
-      newState: null,
-    });
-    refreshAuditLogs();
     showToast('info', `Addendum "${docTitle}" removed and deleted from server storage.`, 'Addendum Deleted');
   };
 
@@ -1248,22 +1177,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     const updated = { ...customDocTitles, [docKey]: trimmed };
     setCustomDocTitles(updated);
     safeStorage.setItem('ador_custom_doc_titles', JSON.stringify(updated));
-    recordAuditMutation({
-      authorId: effectiveUser.id || 'admin-1',
-      authorName: effectiveUser.name || 'Super Admin',
-      authorRole: currentDesignation,
-      actionType: 'UPDATE',
-      entityType: 'file',
-      entityId: docKey,
-      entityLabel: trimmed,
-      summary: `Renamed document metadata from "${prevTitle}" to "${trimmed}"`,
-      previousState: { docKey, title: prevTitle },
-      newState: { docKey, title: trimmed },
-    });
-    refreshAuditLogs();
     setRenamingDocKey(null);
     setRenameDocInput('');
-    showToast('success', 'Document title renamed and logged in version control.', 'Document Renamed');
+    showToast('success', 'Document title renamed successfully.', 'Document Renamed');
   };
 
   const handleDownloadTutorDoc = (
@@ -1645,20 +1561,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           });
       } catch {}
 
-      recordAuditMutation({
-        authorId: effectiveUser.id || 'admin-1',
-        authorName: effectiveUser.name || 'Super Admin',
-        authorRole: currentDesignation,
-        actionType: 'FILE_REPLACE',
-        entityType: 'file',
-        entityId: docKey,
-        entityLabel: `${tutorId} (${field})`,
-        summary: `Replaced tutor document ${field} with "${resolvedName}"`,
-        previousState: { tutorId, field, hadPreviousFile: Boolean(previousUrl) },
-        newState: { tutorId, field, fileName: resolvedName, url: persistedUrl, updatedAt: uploadedAtIso },
-      });
-      refreshAuditLogs();
-
       setSelectedTutorDossier((prev) => {
         if (!prev || prev.tutor.id !== tutorId) return prev;
         const nextMeta = {
@@ -1714,12 +1616,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     field: 'highestTierDocUrl' | 'tempoUrl' | 'transcriptUrl' | 'entranceExamUrl' | 'cvResumeUrl' | 'nationalIdUrl' | 'universityStudentIdUrl',
     label: string
   ) => {
+    const docKey = `${tutorId}_${field}`;
+    purgeDeletedRecordFromStorage(docKey);
     const matchedTutor =
       tutors.find((t) => t.id === tutorId) ||
       tutorRegistrations.find((r) => r.id === tutorId) ||
       tutorRegistrationsProp.find((r) => r.id === tutorId);
     const tutorEmail = matchedTutor?.email;
-    const docKey = `${tutorId}_${field}`;
     const existingPrevSlot = extractTutorDocumentSlotFromSources({
       sources: [matchedTutor, selectedTutorDossier?.tutor, selectedTutorDossier?.reg],
       field,
@@ -1830,20 +1733,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           syncManager.flushNow().catch(() => {});
         });
     } catch {}
-
-    recordAuditMutation({
-      authorId: effectiveUser.id || 'admin-1',
-      authorName: effectiveUser.name || 'Super Admin',
-      authorRole: currentDesignation,
-      actionType: 'FILE_DELETE',
-      entityType: 'file',
-      entityId: docKey,
-      entityLabel: `${tutorId} — ${label}`,
-      summary: `Invalidated and deleted tutor document "${label}" (${field}) from server storage and database`,
-      previousState: { tutorId, field, label, url: prevUrl },
-      newState: null,
-    });
-    refreshAuditLogs();
 
     setSelectedTutorDossier((prev) => {
       if (!prev || prev.tutor.id !== tutorId) return prev;
@@ -2614,6 +2503,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   };
 
   const handleDeleteDailyReport = (logId: string) => {
+    purgeDeletedRecordFromStorage(logId);
     syncManager.deleteItemOnServer('dailyAttendanceLogs', logId);
     setDailyReports((prev) => {
       const updated = prev.filter((l) => l.id !== logId);
@@ -2623,7 +2513,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       } catch {}
       return updated;
     });
-    showToast('info', 'Daily attendance & performance report deleted and synchronized.', 'Daily Report Deleted');
+    showToast('info', 'Daily attendance & performance report permanently deleted.', 'Daily Report Deleted');
   };
 
   const handleToggleInquiryStatus = (inqId: string) => {
@@ -2647,6 +2537,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   };
 
   const handleDeleteInquiry = (inqId: string) => {
+    purgeDeletedRecordFromStorage(inqId);
     syncManager.deleteItemOnServer('parentInquiries', inqId);
     setParentInquiries((prev) => {
       const updated = prev.filter((inq) => inq.id !== inqId);
@@ -2657,7 +2548,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       } catch {}
       return updated;
     });
-    showToast('info', 'Parent query deleted from inbox and synchronized.', 'Query Deleted');
+    showToast('info', 'Parent query permanently deleted from inbox.', 'Query Deleted');
   };
 
   // Profile Picture & Password Management (Persistently bound to Admin ID, Email, SubAdmins, and Vault)
@@ -3412,12 +3303,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       showToast('error', 'Cannot remove the Super Administrator root account.');
       return;
     }
+    purgeDeletedRecordFromStorage(id);
     if (simulatedSubAdminId === id) {
       setSimulatedSubAdminId(null);
     }
     const updated = subAdmins.filter(s => s.id !== id);
     onUpdateSubAdmins(updated);
-    showToast('info', 'Sub-Admin removed from active staff roster.');
+    showToast('info', 'Sub-Admin permanently removed from active staff roster.');
   };
 
   // Counts for pending action items
@@ -4245,7 +4137,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             {canViewJobs && <option value="jobs">{pa.tabJobs || deskT.tabJobs}</option>}
             {canViewPayouts && <option value="payouts">{pa.tabPayouts || 'Tutor Monthly Payouts & Receipts'}</option>}
             {canViewRoles && <option value="roles">{pa.tabSubAdmins || deskT.tabRoles}</option>}
-            {canViewAuditBackup && <option value="audit_backup">{deskT.tabAuditBackup}</option>}
           </select>
         </div>
 
@@ -4571,34 +4462,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 }`}
               >
                 {liveActiveSubAdmins.length}
-              </span>
-            </button>
-          )}
-
-          {canViewAuditBackup && (
-            <button
-              id="admin-tab-audit-backup"
-              type="button"
-              onClick={() => {
-                refreshAuditLogs();
-                setActiveTab('audit_backup');
-              }}
-              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-colors cursor-pointer ${
-                activeTab === 'audit_backup'
-                  ? 'bg-[#004AAD] text-white border-white shadow-xs'
-                  : 'bg-white border-[#004AAD] text-[#004AAD] hover:bg-white'
-              }`}
-            >
-              <History className="w-3.5 h-3.5" />
-              <span>{deskT.tabAuditBackup}</span>
-              <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold border ${
-                  activeTab === 'audit_backup'
-                    ? 'bg-white text-[#004AAD] border-[#004AAD]'
-                    : 'bg-[#004AAD] text-white border-white'
-                }`}
-              >
-                {auditRevisions.length}
               </span>
             </button>
           )}
@@ -8801,28 +8664,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
           </div>
         </div>
-      )}
-
-      {/* CORE ADMINISTRATIVE DESK: RECOVERY, AUDIT LOG & VERSION-CONTROL BACKUP SYSTEM */}
-      {activeTab === 'audit_backup' && (
-        <Suspense fallback={<div className="py-12 text-center font-bold text-[#004AAD]">Loading Audit & Recovery Table...</div>}>
-          <AuditRecoverySection
-            auditRevisions={auditRevisions}
-            trashVaultItems={trashVaultItems}
-            auditSubView={auditSubView}
-            setAuditSubView={setAuditSubView}
-            auditFilterType={auditFilterType}
-            setAuditFilterType={setAuditFilterType}
-            selectedAuditDiff={selectedAuditDiff}
-            setSelectedAuditDiff={setSelectedAuditDiff}
-            deskT={deskT}
-            effectiveUser={effectiveUser}
-            currentDesignation={currentDesignation}
-            onRestoreAuditState={onRestoreAuditState}
-            refreshAuditLogs={refreshAuditLogs}
-            showToast={showToast}
-          />
-        </Suspense>
       )}
 
       {/* READ FULL REPORT MODAL (Requirement 1 & 9) */}

@@ -54,9 +54,9 @@ import {
   saveRegistration,
   updateStoredRegistrationStatus,
   removeStoredRegistration,
+  purgeDeletedRecordFromStorage,
 } from './utils/safeStorage';
 import { redirectToAdorTutorsTelegram } from './utils/telegramRedirect';
-import { recordAuditMutation } from './utils/auditVersionControl';
 import {
   parseDeepRoute,
   findJobByRouteParam,
@@ -2785,30 +2785,6 @@ export default function App() {
       });
     }
 
-    if (resolvedTutor || prevReg) {
-      const tutorName = resolvedTutor?.name || prevReg?.fullName || tutorId;
-      recordAuditMutation({
-        authorId: currentUser.id,
-        authorName: currentUser.name,
-        authorRole: currentUser.adminDesignation || 'super_admin',
-        actionType: 'STATUS_CHANGE',
-        entityType: 'tutor',
-        entityId: tutorId,
-        entityLabel: `Tutor: ${tutorName}`,
-        summary: `Approved tutor accreditation for ${tutorName} (directed to 500 ETB Membership Fee Desk)`,
-        previousState: resolvedTutor || prevReg,
-        newState: {
-          ...(resolvedTutor || prevReg),
-          profileStatus: 'PROFILE_APPROVED',
-          membership500Status: 'UNPAID',
-          accreditationStatus: 'approved',
-          membershipStatus: 'unpaid',
-          status: 'approved',
-          updatedAt: nowTs,
-        },
-      });
-    }
-
     syncManager.pullUnifiedStateFromServer(true);
     showToast('success', 'Tutor accreditation approved! Tutor is now directed to the 500 ETB Membership Fee Verification Desk.', 'Tutor Approved');
   };
@@ -2886,30 +2862,6 @@ export default function App() {
       }));
     }
 
-    if (prevTutor || prevReg) {
-      const tutorName = prevTutor?.name || prevReg?.fullName || tutorId;
-      recordAuditMutation({
-        authorId: currentUser.id,
-        authorName: currentUser.name,
-        authorRole: currentUser.adminDesignation || 'super_admin',
-        actionType: 'STATUS_CHANGE',
-        entityType: 'tutor',
-        entityId: tutorId,
-        entityLabel: `Tutor: ${tutorName}`,
-        summary: `Declined tutor accreditation for ${tutorName}`,
-        previousState: prevTutor || prevReg,
-        newState: {
-          ...(prevTutor || prevReg),
-          profileStatus: 'DECLINED',
-          membership500Status: 'DECLINED',
-          accreditationStatus: 'declined',
-          membershipStatus: 'declined',
-          status: 'declined',
-          updatedAt: nowTs,
-        },
-      });
-    }
-
     syncManager.pullUnifiedStateFromServer(true);
     showToast('error', 'Tutor accreditation declined. Workspace access is blocked permanently.', 'Tutor Declined');
   };
@@ -2927,6 +2879,7 @@ export default function App() {
 
     try {
       for (const id of matchedIds) {
+        purgeDeletedRecordFromStorage(id);
         await syncManager.deleteItemOnServer('parents', id);
         await syncManager.deleteItemOnServer('payments', id);
       }
@@ -2939,20 +2892,6 @@ export default function App() {
       return;
     }
 
-    if (targetParent) {
-      recordAuditMutation({
-        authorId: currentUser.id,
-        authorName: currentUser.name,
-        authorRole: currentUser.adminDesignation || 'super_admin',
-        actionType: 'DELETE',
-        entityType: 'parent',
-        entityId: parentOrPaymentId,
-        entityLabel: `Parent/Payment: ${(targetParent as any).fullName || (targetParent as any).parentName || parentOrPaymentId}`,
-        summary: `Soft-trashed parent/payment record (${parentOrPaymentId}) into Trash Vault`,
-        previousState: targetParent,
-        newState: null,
-      });
-    }
     matchedIds.forEach(id => removeStoredRegistration(id));
     setParentRegistrations(prev => {
       const next = prev.filter(p => !matchedIds.has(p.id) && !(targetEmail && String(p.email || '').trim().toLowerCase() === targetEmail));
@@ -2971,7 +2910,7 @@ export default function App() {
       handleSignOut();
       showToast('info', 'Your parent account has been removed by the administration.', 'Account Removed');
     } else {
-      showToast('success', 'Record moved to Soft-Trash Vault and synchronized across all portals.', 'Record Soft-Deleted');
+      showToast('success', 'Parent record permanently deleted from database and browser cache.', 'Record Deleted');
     }
   };
 
@@ -2991,6 +2930,7 @@ export default function App() {
 
     try {
       for (const id of matchedIds) {
+        purgeDeletedRecordFromStorage(id);
         await syncManager.deleteItemOnServer('tutors', id);
         await syncManager.deleteItemOnServer('tutorRegistrations', id);
       }
@@ -3003,20 +2943,6 @@ export default function App() {
       return;
     }
 
-    if (targetTutor) {
-      recordAuditMutation({
-        authorId: currentUser.id,
-        authorName: currentUser.name,
-        authorRole: currentUser.adminDesignation || 'super_admin',
-        actionType: 'DELETE',
-        entityType: 'tutor',
-        entityId: tutorId,
-        entityLabel: `Tutor: ${(targetTutor as any).name || (targetTutor as any).fullName || tutorId}`,
-        summary: `Soft-trashed tutor profile (${tutorId}) into Trash Vault`,
-        previousState: targetTutor,
-        newState: null,
-      });
-    }
     matchedIds.forEach(id => removeStoredRegistration(id));
     setTutors(prev => {
       const next = prev.filter(t => !matchedIds.has(t.id) && !(targetEmail && String(t.email || '').trim().toLowerCase() === targetEmail));
@@ -3041,7 +2967,7 @@ export default function App() {
       handleSignOut();
       showToast('info', 'Your tutor account has been removed by the administration.', 'Account Removed');
     } else {
-      showToast('success', 'Tutor moved to Soft-Trash Vault and logged in Version Control.', 'Tutor Soft-Deleted');
+      showToast('success', 'Tutor permanently deleted from database and browser cache.', 'Tutor Deleted');
     }
   };
 
@@ -3952,6 +3878,7 @@ export default function App() {
 
   // 10b. Admin deletes tutor placement / job application / service fee record
   const handleDeleteServiceFeeOrApplication = async (applicationId: string) => {
+    purgeDeletedRecordFromStorage(applicationId);
     try {
       await syncManager.deleteItemOnServer('applications', applicationId);
     } catch (err: any) {
@@ -3960,11 +3887,12 @@ export default function App() {
     }
     setApplications(prev => prev.filter(a => a.id !== applicationId));
     syncManager.pullUnifiedStateFromServer(true);
-    showToast('info', 'Tutor placement & application record deleted and synchronized.', 'Placement Deleted');
+    showToast('info', 'Tutor placement & application record permanently deleted.', 'Placement Deleted');
   };
 
   // 10c. Admin deletes monthly academic report
   const handleDeleteReport = async (reportId: string) => {
+    purgeDeletedRecordFromStorage(reportId);
     try {
       await syncManager.deleteItemOnServer('reports', reportId);
     } catch (err: any) {
@@ -3973,11 +3901,12 @@ export default function App() {
     }
     setReports(prev => prev.filter(r => r.id !== reportId));
     syncManager.pullUnifiedStateFromServer(true);
-    showToast('info', 'Monthly academic report deleted and synchronized.', 'Report Deleted');
+    showToast('info', 'Monthly academic report permanently deleted.', 'Report Deleted');
   };
 
   // 10d. Admin deletes tutor payout record
   const handleDeletePayout = async (payoutId: string) => {
+    purgeDeletedRecordFromStorage(payoutId);
     try {
       await syncManager.deleteItemOnServer('payouts', payoutId);
     } catch (err: any) {
@@ -3986,7 +3915,7 @@ export default function App() {
     }
     setPayouts(prev => prev.filter(p => p.id !== payoutId));
     syncManager.pullUnifiedStateFromServer(true);
-    showToast('info', 'Tutor payout & receipt record deleted and synchronized.', 'Payout Deleted');
+    showToast('info', 'Tutor payout & receipt record permanently deleted.', 'Payout Deleted');
   };
 
   // 11. Admin adds new tutoring job opening
@@ -4037,6 +3966,7 @@ export default function App() {
 
   // 11c. Admin / Academic Sub-Admin Deletes Posted Job
   const handleDeleteJob = async (jobId: string) => {
+    purgeDeletedRecordFromStorage(jobId);
     const jobToDelete = jobs.find(j => j.id === jobId);
     const title = jobToDelete ? jobToDelete.title : 'Selected job';
     try {
